@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星象守望 · Stellar Oracle</title>
+<style>
+:root {
+  --bg: #07071a;
+  --bg2: #0f0a24;
+  --bg3: #0a1530;
+  --gold: #f5d060;
+  --gold2: #ffd580;
+  --gold-dim: rgba(245,208,96,0.25);
+  --purple: #d4a8ff;
+  --purple2: #f0d8ff;
+  --purple3: #e0ccff;
+  --body: #baaad4;
+  --border: rgba(212,168,255,0.15);
+  --glass: rgba(15,10,36,0.65);
+  --glow-gold: 0 0 24px rgba(245,208,96,0.35), 0 0 60px rgba(245,208,96,0.1);
+  --glow-purple: 0 0 24px rgba(212,168,255,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--bg);color:var(--purple2);font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;overflow-x:hidden;line-height:1.6}
+
+/* CANVAS */
+#c{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* AURORA */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ab{position:absolute;border-radius:50%;filter:blur(80px);opacity:.045}
+.ab1{width:120%;height:50%;background:linear-gradient(90deg,#6030b0,#d4a8ff);top:-15%;left:-10%;animation:ad1 22s ease-in-out infinite}
+.ab2{width:120%;height:50%;background:linear-gradient(90deg,#2040a0,#9060e0);top:10%;right:-10%;animation:ad2 28s ease-in-out infinite}
+@keyframes ad1{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(25px) rotate(4deg)}}
+@keyframes ad2{0%,100%{transform:translateY(0) rotate(4deg)}50%{transform:translateY(-25px) rotate(-4deg)}}
+
+/* LAYOUT */
+section{position:relative;z-index:1}
+.wrap{max-width:1200px;margin:0 auto;padding:0 2rem}
+
+/* TYPOGRAPHY */
+.grad{background:linear-gradient(130deg,#f5d060,#ffd580 40%,#f0d8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.label{font-size:11px;letter-spacing:.35em;color:var(--gold2);text-transform:uppercase;margin-bottom:.6rem}
+.sec-title{font-size:clamp(1.9rem,3vw,2.6rem);font-weight:300;letter-spacing:.07em;margin-bottom:1rem}
+.sec-desc{color:var(--body);line-height:1.85;max-width:580px}
+.divider{width:52px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:1.2rem auto}
+
+/* GLASS CARD */
+.gc{background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--border);border-radius:18px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2rem;display:flex;align-items:center;justify-content:space-between;transition:all .35s}
+nav.on{background:rgba(7,7,26,.92);backdrop-filter:blur(22px);border-bottom:1px solid var(--border)}
+.logo{font-size:1.05rem;letter-spacing:.18em;color:var(--gold);font-weight:300}
+.nav-r{display:flex;gap:2rem;list-style:none}
+.nav-r a{color:var(--body);text-decoration:none;font-size:.88rem;letter-spacing:.05em;transition:color .3s}
+.nav-r a:hover{color:var(--purple2)}
+
+/* HERO */
+#hero{height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.moon{position:absolute;top:9%;right:8%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fffde0,#f5d060 45%,#b07808 85%);box-shadow:0 0 50px rgba(245,208,96,.45),0 0 100px rgba(245,208,96,.15);animation:mg 5s ease-in-out infinite}
+@keyframes mg{0%,100%{box-shadow:0 0 50px rgba(245,208,96,.45),0 0 100px rgba(245,208,96,.15)}50%{box-shadow:0 0 70px rgba(245,208,96,.65),0 0 140px rgba(245,208,96,.25)}}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:6px 18px;border:1px solid var(--gold-dim);border-radius:100px;font-size:12px;color:var(--gold2);margin-bottom:2rem;letter-spacing:.08em}
+.badge::before{content:'✦';animation:blink 2.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.hero-title{font-size:clamp(3.8rem,9vw,7.5rem);font-weight:300;letter-spacing:.15em;line-height:1.05;margin-bottom:.5rem}
+.hero-en{font-size:clamp(.95rem,1.8vw,1.3rem);letter-spacing:.35em;color:var(--purple);margin-bottom:1.5rem;font-weight:300}
+.hero-p{font-size:1.05rem;color:var(--body);max-width:480px;margin:0 auto 3rem;line-height:1.9}
+.btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.btn-p{padding:13px 34px;background:linear-gradient(135deg,#f5d060,#ffd580);color:#07071a;border:none;border-radius:50px;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .3s;letter-spacing:.06em}
+.btn-p:hover{transform:translateY(-2px);box-shadow:var(--glow-gold)}
+.btn-s{padding:13px 34px;background:transparent;color:var(--purple2);border:1px solid var(--border);border-radius:50px;font-size:.95rem;cursor:pointer;transition:all .3s;letter-spacing:.06em}
+.btn-s:hover{border-color:var(--purple);color:var(--purple)}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(212,168,255,.3);font-size:11px;letter-spacing:.2em;animation:flt 3s ease-in-out infinite}
+.scroll-hint::after{content:'';width:1px;height:36px;background:linear-gradient(to bottom,var(--purple),transparent)}
+@keyframes flt{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-8px)}}
+
+/* DEMO SECTION */
+#demo{padding:110px 0}
+.demo-hd{margin-bottom:3rem}
+.tabs{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;width:fit-content;margin-bottom:2rem}
+.tab{padding:10px 26px;background:transparent;border:none;color:var(--body);cursor:pointer;transition:all .3s;font-size:.92rem;letter-spacing:.04em;position:relative;white-space:nowrap}
+.tab:not(:last-child)::after{content:'';position:absolute;right:0;top:20%;height:60%;width:1px;background:var(--border)}
+.tab.on{background:linear-gradient(135deg,rgba(245,208,96,.12),rgba(212,168,255,.08));color:var(--gold)}
+.demo-grid{display:grid;grid-template-columns:370px 1fr;gap:1.5rem;align-items:start}
+
+/* FORM */
+.form-box{padding:1.8rem}
+.form-head{font-size:1rem;color:var(--purple2);margin-bottom:1.4rem;font-weight:400}
+.fg{margin-bottom:1.1rem}
+.fl{display:block;font-size:11px;letter-spacing:.16em;color:var(--purple);margin-bottom:7px;text-transform:uppercase}
+.fi{width:100%;padding:11px 15px;background:rgba(212,168,255,.04);border:1px solid var(--border);border-radius:10px;color:var(--purple2);font-size:.92rem;outline:none;transition:all .3s;font-family:inherit}
+.fi:focus{border-color:rgba(212,168,255,.45);background:rgba(212,168,255,.07)}
+.fi::placeholder{color:rgba(186,170,212,.35)}
+.btn-go{width:100%;padding:13px;background:linear-gradient(135deg,rgba(245,208,96,.92),rgba(255,213,128,.92));color:#07071a;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .3s;letter-spacing:.1em;margin-top:.3rem;position:relative;overflow:hidden}
+.btn-go:hover{box-shadow:var(--glow-gold);transform:translateY(-1px)}
+.btn-go:active{transform:translateY(0)}
+.btn-go.ld{color:transparent}
+.btn-go.ld::after{content:'';position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px;border:2px solid rgba(7,7,26,.3);border-top-color:#07071a;border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* MINI CHART */
+.mini-chart{margin-top:1.4rem;display:none}
+.mini-chart svg{overflow:visible}
+
+/* OUTPUT */
+.out-box{padding:1.8rem;min-height:440px}
+.placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;color:rgba(186,170,212,.3);padding:3rem 0}
+.placeholder p{font-size:.88rem;letter-spacing:.1em}
+.result{display:none}
+.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1.4rem}
+.sign-chip{padding:12px 10px;background:rgba(212,168,255,.04);border:1px solid var(--border);border-radius:12px;text-align:center;opacity:0;transform:translateY(12px);transition:all .5s}
+.sign-chip.in{opacity:1;transform:translateY(0)}
+.sc-label{font-size:10px;letter-spacing:.14em;color:var(--purple);margin-bottom:3px}
+.sc-sym{font-size:1.5rem;display:block;margin-bottom:2px}
+.sc-name{font-size:.9rem;color:var(--gold)}
+.ai-box{padding:1.4rem;background:rgba(212,168,255,.025);border:1px solid var(--border);border-radius:12px;line-height:1.95;color:var(--body);font-size:.93rem}
+.ai-hd{display:flex;align-items:center;gap:10px;margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.ai-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#f5d060,#d4a8ff);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ai-nm{font-size:12px;color:var(--gold);letter-spacing:.1em}
+.ai-sub{font-size:10px;color:rgba(186,170,212,.45);margin-top:1px}
+.cursor{display:inline-block;width:2px;height:1em;background:var(--gold);margin-left:2px;animation:cb 1s step-end infinite;vertical-align:text-bottom}
+@keyframes cb{0%,100%{opacity:1}50%{opacity:0}}
+
+/* HEALING */
+#healing{padding:110px 0}
+.heal-hd{text-align:center;margin-bottom:3.5rem}
+.heal-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-bottom:1.5rem}
+.hc{padding:1.8rem;cursor:pointer;transition:all .35s;text-align:center}
+.hc:hover{transform:translateY(-4px);border-color:rgba(212,168,255,.35)}
+.hc.on{border-color:var(--gold);box-shadow:var(--glow-gold)}
+.hc-icon{font-size:2.2rem;margin-bottom:.9rem;display:block}
+.hc-title{font-size:1rem;color:var(--purple2);margin-bottom:.45rem;font-weight:500}
+.hc-desc{font-size:.82rem;color:var(--body);line-height:1.65}
+
+/* PANELS */
+.panel{display:none;padding:2.2rem}
+.panel.on{display:block}
+
+/* MEDITATION */
+.med-wrap{text-align:center;padding:1rem 0}
+.breath-outer{position:relative;width:190px;height:190px;margin:2rem auto}
+.br{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid rgba(212,168,255,.12);transform:translate(-50%,-50%);animation:rp 5s ease-in-out infinite}
+.br:nth-child(1){width:100%;height:100%}
+.br:nth-child(2){width:135%;height:135%;animation-delay:.6s}
+.br:nth-child(3){width:170%;height:170%;animation-delay:1.2s}
+@keyframes rp{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.bc{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(212,168,255,.35),rgba(212,168,255,.04));border:2px solid rgba(212,168,255,.25);display:flex;align-items:center;justify-content:center;font-size:.85rem;color:var(--purple2);letter-spacing:.1em;cursor:pointer;transition:all 4.5s ease-in-out;position:relative;z-index:1;user-select:none}
+.bc.inh{transform:scale(1.28);background:radial-gradient(circle,rgba(212,168,255,.55),rgba(212,168,255,.08));border-color:rgba(212,168,255,.55)}
+.bc.exh{transform:scale(.82);background:radial-gradient(circle,rgba(212,168,255,.15),rgba(212,168,255,.01));border-color:rgba(212,168,255,.1)}
+.bt{font-size:1rem;color:var(--purple);letter-spacing:.18em;margin-top:1rem}
+.med-text{max-width:480px;margin:2rem auto 0;color:var(--body);line-height:1.9;font-size:.92rem}
+
+/* TAROT */
+.tarot-wrap{padding:.5rem}
+.tarot-intro{text-align:center;color:var(--body);margin-bottom:2.2rem;line-height:1.85;font-size:.93rem}
+.tarot-row{display:flex;gap:1.8rem;justify-content:center;perspective:1200px}
+.tc-wrap{width:138px;height:216px;cursor:pointer}
+.tc{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,0,.2,1)}
+.tc.flip{transform:rotateY(180deg)}
+.tf,.tb{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;overflow:hidden}
+.tb{background:linear-gradient(160deg,var(--bg2),var(--bg3));border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.tb-inner{width:78%;height:78%;border:1px solid rgba(212,168,255,.18);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:rgba(212,168,255,.3)}
+.tf{transform:rotateY(180deg);border:1px solid rgba(245,208,96,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.9rem;text-align:center;gap:.3rem}
+.tc1 .tf{background:linear-gradient(155deg,#1a0a2e,#0a1a3a,#1a0a2e)}
+.tc2 .tf{background:linear-gradient(155deg,#0a1a2a,#1a0a38,#0a2028)}
+.tc3 .tf{background:linear-gradient(155deg,#1c1808,#2a1a06,#18082a)}
+.t-sym{font-size:2.2rem}
+.t-name{font-size:.78rem;color:var(--gold);letter-spacing:.1em;font-weight:600}
+.t-mean{font-size:.72rem;color:var(--body);line-height:1.55}
+.tarot-hint{text-align:center;margin-top:1.3rem;font-size:11px;color:rgba(186,170,212,.35);letter-spacing:.14em}
+
+/* JOURNAL */
+.jour-wrap{max-width:580px;margin:0 auto}
+.jour-p{color:var(--body);margin-bottom:1.3rem;line-height:1.85;font-size:.93rem}
+.jtx{width:100%;height:110px;background:rgba(212,168,255,.04);border:1px solid var(--border);border-radius:12px;padding:1rem;color:var(--purple2);font-size:.92rem;resize:none;outline:none;font-family:inherit;line-height:1.85;transition:border-color .3s}
+.jtx:focus{border-color:rgba(212,168,255,.38)}
+.jtx::placeholder{color:rgba(186,170,212,.3)}
+.btn-j{margin-top:.9rem;padding:9px 26px;background:transparent;border:1px solid var(--gold-dim);color:var(--gold2);border-radius:8px;cursor:pointer;font-size:.88rem;transition:all .3s;letter-spacing:.1em}
+.btn-j:hover{background:rgba(245,208,96,.08);border-color:rgba(245,208,96,.5)}
+.jr{margin-top:1.4rem;padding:1.3rem;background:rgba(212,168,255,.025);border:1px solid var(--border);border-radius:12px;color:var(--body);line-height:1.9;font-size:.9rem;display:none}
+.jr.vis{display:block}
+.jr-hd{display:flex;align-items:center;gap:8px;margin-bottom:.9rem;padding-bottom:.9rem;border-bottom:1px solid var(--border)}
+
+/* FEATURES */
+#features{padding:110px 0;background:linear-gradient(to bottom,transparent,rgba(10,21,48,.4),transparent)}
+.feat-hd{text-align:center;margin-bottom:3.5rem}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem}
+.feat-card{padding:1.8rem}
+.fi-icon{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,rgba(245,208,96,.12),rgba(212,168,255,.08));display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.1rem}
+.ft{font-size:1rem;color:var(--purple2);margin-bottom:.65rem;font-weight:500}
+.fd{font-size:.84rem;color:var(--body);line-height:1.72}
+.f-tag{display:inline-block;margin-top:.9rem;padding:3px 10px;background:rgba(245,208,96,.08);border:1px solid rgba(245,208,96,.25);border-radius:100px;font-size:10px;color:var(--gold2);letter-spacing:.1em}
+
+/* ORBIT */
+.orbit{position:relative;width:180px;height:180px;margin:3.5rem auto 0}
+.or{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid rgba(212,168,255,.12);transform:translate(-50%,-50%)}
+.oc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fffde0,#f5d060);box-shadow:0 0 14px rgba(245,208,96,.5)}
+.op{position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:50%;margin:-4px}
+@keyframes op1{from{transform:rotate(0deg) translateX(28px) rotate(0deg)}to{transform:rotate(360deg) translateX(28px) rotate(-360deg)}}
+@keyframes op2{from{transform:rotate(60deg) translateX(44px) rotate(-60deg)}to{transform:rotate(420deg) translateX(44px) rotate(-420deg)}}
+@keyframes op3{from{transform:rotate(150deg) translateX(62px) rotate(-150deg)}to{transform:rotate(510deg) translateX(62px) rotate(-510deg)}}
+@keyframes op4{from{transform:rotate(240deg) translateX(80px) rotate(-240deg)}to{transform:rotate(600deg) translateX(80px) rotate(-600deg)}}
+
+/* CTA */
+#cta{padding:130px 0;text-align:center}
+.cta-box{max-width:680px;margin:0 auto;padding:3.5rem}
+.cta-title{font-size:clamp(1.8rem,2.8vw,2.4rem);font-weight:300;letter-spacing:.08em;margin-bottom:1.3rem}
+.cta-p{color:var(--body);line-height:1.85;margin-bottom:2.2rem;font-size:1rem}
+.contacts{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem}
+.co{padding:9px 18px;border:1px solid var(--border);border-radius:8px;font-size:.83rem;color:var(--body)}
+
+/* SCROLL FADE */
+.fu{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.fu.in{opacity:1;transform:translateY(0)}
+.fu:nth-child(2){transition-delay:.1s}
+.fu:nth-child(3){transition-delay:.2s}
+.fu:nth-child(4){transition-delay:.3s}
+.fu:nth-child(5){transition-delay:.4s}
+.fu:nth-child(6){transition-delay:.5s}
+
+@media(max-width:900px){
+  .demo-grid{grid-template-columns:1fr}
+  .heal-cards,.feat-grid{grid-template-columns:1fr}
+  .tarot-row{gap:1rem}
+  .tc-wrap{width:108px;height:168px}
+  .nav-r{display:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div class="aurora"><div class="ab ab1"></div><div class="ab ab2"></div></div>
+
+<nav id="nav">
+  <div class="logo">✦ 星象守望</div>
+  <ul class="nav-r">
+    <li><a href="#demo">体验演示</a></li>
+    <li><a href="#healing">疗愈空间</a></li>
+    <li><a href="#features">核心特色</a></li>
+    <li><a href="#cta">洽谈合作</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section id="hero">
+  <div class="moon"></div>
+  <div style="position:relative;z-index:2;text-align:center">
+    <div class="badge">基于真实天文星历 · Claude AI 个性化解读</div>
+    <h1 class="hero-title grad">星象守望</h1>
+    <p class="hero-en">STELLAR ORACLE</p>
+    <p class="hero-p">输入你的出生信息，Swiss Ephemeris 精确推算真实星盘，Claude AI 以诗意而克制的语言解读你当下的星象密语。</p>
+    <div class="btns">
+      <button class="btn-p" onclick="scrollTo('#demo')">开启星象解读</button>
+      <button class="btn-s" onclick="scrollTo('#features')">了解特色</button>
+    </div>
+  </div>
+  <div class="scroll-hint">向下探索</div>
+</section>
+
+<!-- ═══════════════════ DEMO ═══════════════════ -->
+<section id="demo">
+  <div class="wrap">
+    <div class="demo-hd">
+      <div class="label">交互体验演示</div>
+      <h2 class="sec-title">输入出生信息，<span class="grad">即刻解读</span></h2>
+      <p class="sec-desc">以下为真实产品交互模拟演示——填写信息，点击解读，感受流式 AI 星象解读的仪式感。</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab(this,'fortune')">☀ 运势</button>
+      <button class="tab" onclick="switchTab(this,'love')">♀ 姻缘</button>
+      <button class="tab" onclick="switchTab(this,'career')">♄ 事业</button>
+      <button class="tab" onclick="switchTab(this,'heal')">☽ 疗愈</button>
+    </div>
+
+    <div class="demo-grid">
+      <!-- LEFT: Form -->
+      <div class="gc form-box">
+        <p class="form-head">✦ 你的星象档案</p>
+        <div class="fg">
+          <label class="fl">出生日期</label>
+          <input type="date" class="fi" id="bDate" value="1995-08-15">
+        </div>
+        <div class="fg">
+          <label class="fl">出生时间 <span style="opacity:.45;font-size:9px">选填，提升准确度</span></label>
+          <input type="time" class="fi" id="bTime" value="14:30">
+        </div>
+        <div class="fg">
+          <label class="fl">出生地点 <span style="opacity:.45;font-size:9px">选填</span></label>
+          <input type="text" class="fi" id="bPlace" placeholder="如：北京">
+        </div>
+        <button class="btn-go" id="goBtn" onclick="startOracle()">✦ 开启星象解读</button>
+
+        <!-- Mini star chart (SVG) -->
+        <div class="mini-chart" id="miniChart">
+          <svg viewBox="0 0 200 200" width="100%" style="height:155px">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(212,168,255,.12)" stroke-width="1"/>
+            <circle cx="100" cy="100" r="68" fill="none" stroke="rgba(212,168,255,.09)" stroke-width="1"/>
+            <circle cx="100" cy="100" r="48" fill="none" stroke="rgba(212,168,255,.07)" stroke-width="1"/>
+            <circle cx="100" cy="100" r="20" fill="rgba(15,10,36,.85)" stroke="rgba(245,208,96,.28)" stroke-width="1"/>
+            <!-- 12 house lines -->
+            <g stroke="rgba(212,168,255,.07)" stroke-width=".6">
+              <line x1="100" y1="12" x2="100" y2="188"/>
+              <line x1="12" y1="100" x2="188" y2="100"/>
+              <line x1="37" y1="37" x2="163" y2="163"/>
+              <line x1="163" y1="37" x2="37" y2="163"/>
+              <line x1="100" y1="12" x2="137" y2="163"/>
+              <line x1="100" y1="12" x2="63" y2="163"/>
+              <line x1="12" y1="100" x2="163" y2="63"/>
+              <line x1="12" y1="100" x2="163" y2="137"/>
+            </g>
+            <!-- Planets -->
+            <circle id="pd1" cx="148" cy="43" r="5" fill="#f5d060" opacity="0" style="transition:opacity .6s"/>
+            <circle id="pd2" cx="58" cy="128" r="4" fill="#d4a8ff" opacity="0" style="transition:opacity .6s .3s"/>
+            <circle id="pd3" cx="128" cy="158" r="3.5" fill="#80c0ff" opacity="0" style="transition:opacity .6s .5s"/>
+            <circle id="pd4" cx="42" cy="70" r="3.5" fill="#ffb0c0" opacity="0" style="transition:opacity .6s .7s"/>
+            <!-- Aspect -->
+            <line id="asp1" x1="148" y1="43" x2="58" y2="128" stroke="rgba(245,208,96,.18)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="transition:opacity .6s .9s"/>
+            <line id="asp2" x1="58" y1="128" x2="128" y2="158" stroke="rgba(212,168,255,.15)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="transition:opacity .6s 1.1s"/>
+            <text x="100" y="106" text-anchor="middle" fill="rgba(245,208,96,.55)" font-size="13">✦</text>
+          </svg>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:.5rem">
+            <span style="font-size:10px;color:var(--gold);display:flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:#f5d060;display:inline-block"></span>太阳</span>
+            <span style="font-size:10px;color:var(--purple);display:flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#d4a8ff;display:inline-block"></span>月亮</span>
+            <span style="font-size:10px;color:#80c0ff;display:flex;align-items:center;gap:4px"><span style="width:5px;height:5px;border-radius:50%;background:#80c0ff;display:inline-block"></span>水星</span>
+            <span style="font-size:10px;color:#ffb0c0;display:flex;align-items:center;gap:4px"><span style="width:5px;height:5px;border-radius:50%;background:#ffb0c0;display:inline-block"></span>金星</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Output -->
+      <div class="gc out-box" id="outBox">
+        <div class="placeholder" id="ph">
+          <svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" stroke="rgba(212,168,255,.2)" stroke-width="1" fill="none"/><circle cx="30" cy="30" r="18" stroke="rgba(212,168,255,.15)" stroke-width="1" fill="none"/><text x="30" y="36" text-anchor="middle" fill="rgba(212,168,255,.35)" font-size="13">✦</text></svg>
+          <p>填写出生信息后点击「开启星象解读」</p>
+          <p style="font-size:.78rem;opacity:.45">星象正在等待…</p>
+        </div>
+        <div class="result" id="res">
+          <div class="signs" id="signsRow">
+            <div class="sign-chip"><div class="sc-label">太阳星座</div><span class="sc-sym" id="sunSym">♌</span><div class="sc-name" id="sunName">狮子座</div></div>
+            <div class="sign-chip"><div class="sc-label">月亮星座</div><span class="sc-sym" id="moonSym">♏</span><div class="sc-name" id="moonName">天蝎座</div></div>
+            <div class="sign-chip"><div class="sc-label">上升星座</div><span class="sc-sym" id="riseSym">♑</span><div class="sc-name" id="riseName">摩羯座</div></div>
+          </div>
+          <div class="ai-box">
+            <div class="ai-hd">
+              <div class="ai-av">✦</div>
+              <div><div class="ai-nm">星象解读者</div><div class="ai-sub">Swiss Ephemeris + Claude AI · SSE 流式输出</div></div>
+            </div>
+            <div id="aiTxt"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ HEALING ═══════════════════ -->
+<section id="healing">
+  <div class="wrap">
+    <div class="heal-hd fu">
+      <div class="label">沉浸体验</div>
+      <h2 class="sec-title">疗愈空间</h2>
+      <div class="divider"></div>
+      <p class="sec-desc" style="margin:0 auto;text-align:center">三种入口，触达内心——月亮星象与古老智慧的交汇之处</p>
+    </div>
+
+    <div class="heal-cards">
+      <div class="gc hc on fu" onclick="pickHeal(this,'meditation')">
+        <span class="hc-icon">🌙</span>
+        <div class="hc-title">冥想引导</div>
+        <div class="hc-desc">基于今日月亮星座与月相，生成专属冥想文案与 4-2-6 呼吸练习引导</div>
+      </div>
+      <div class="gc hc fu" onclick="pickHeal(this,'tarot')">
+        <span class="hc-icon">🃏</span>
+        <div class="hc-title">能量牌阵</div>
+        <div class="hc-desc">结合当前星象抽取三张大阿卡纳能量卡，揭示今日方向与内在资源</div>
+      </div>
+      <div class="gc hc fu" onclick="pickHeal(this,'journal')">
+        <span class="hc-icon">📖</span>
+        <div class="hc-title">情绪日记</div>
+        <div class="hc-desc">记录此刻感受，AI 结合当日星象溯源情绪根因，给出疗愈建议</div>
+      </div>
+    </div>
+
+    <div class="gc">
+      <!-- MEDITATION -->
+      <div class="panel on" id="panel-meditation">
+        <div class="med-wrap">
+          <p style="color:var(--gold2);letter-spacing:.14em;font-size:11px;margin-bottom:.4rem">今日月亮 · 天蝎座 ☽</p>
+          <h3 style="font-size:1.15rem;font-weight:300;margin-bottom:.4rem">深海呼吸冥想</h3>
+          <p style="font-size:.83rem;color:var(--body)">随着月亮的节律，让呼吸成为当下的锚点</p>
+          <div class="breath-outer">
+            <div class="br"></div><div class="br"></div><div class="br"></div>
+            <div class="bc" id="bc" onclick="startBreath()">点击开始</div>
+          </div>
+          <p class="bt" id="bt">4 · 2 · 6 呼吸法</p>
+          <div class="med-text">
+            <p>天蝎月亮邀请你进入内心最深处的水域。今日，不必逃避那些沉重的感受——它们是你内在智慧的信使。</p>
+            <br><p>随着每一次呼吸，允许自己沉入，再浮起。深海不是你的困境，而是你的力量之源。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAROT -->
+      <div class="panel" id="panel-tarot">
+        <div class="tarot-wrap">
+          <p class="tarot-intro">今日木星与月亮形成三分相，洞见正在浮现。<br>依次点击牌面，揭示属于你的能量指引。</p>
+          <div class="tarot-row">
+            <div class="tc-wrap"><div class="tc tc1" onclick="this.classList.toggle('flip')">
+              <div class="tb"><div class="tb-inner">✦</div></div>
+              <div class="tf"><span class="t-sym">🌙</span><div class="t-name">XVIII · 月亮</div><div class="t-mean">直觉觉醒<br>潜意识的信使<br>内在之光</div></div>
+            </div></div>
+            <div class="tc-wrap"><div class="tc tc2" onclick="this.classList.toggle('flip')">
+              <div class="tb"><div class="tb-inner">✦</div></div>
+              <div class="tf"><span class="t-sym">⭐</span><div class="t-name">XVII · 星星</div><div class="t-mean">希望涌现<br>宇宙的指引<br>更新与治愈</div></div>
+            </div></div>
+            <div class="tc-wrap"><div class="tc tc3" onclick="this.classList.toggle('flip')">
+              <div class="tb"><div class="tb-inner">✦</div></div>
+              <div class="tf"><span class="t-sym">🦁</span><div class="t-name">VIII · 力量</div><div class="t-mean">温柔的勇气<br>内在的韧性<br>心的驯服</div></div>
+            </div></div>
+          </div>
+          <p class="tarot-hint">↑ 点击任意牌面翻开</p>
+        </div>
+      </div>
+
+      <!-- JOURNAL -->
+      <div class="panel" id="panel-journal">
+        <div class="jour-wrap">
+          <p class="jour-p">天蝎月亮邀请你向内审视。此刻，你的心里装着什么？<br>不必完整，不必合理——只是如实写下。</p>
+          <textarea class="jtx" id="jtx" placeholder="我今天感到…"></textarea>
+          <br><button class="btn-j" onclick="doJournal()">✦ 星象溯源</button>
+          <div class="jr" id="jr">
+            <div class="jr-hd">
+              <div class="ai-av" style="width:26px;height:26px;font-size:12px">✦</div>
+              <span style="font-size:11px;color:var(--gold);letter-spacing:.1em">星象溯源</span>
+            </div>
+            <div id="jrTxt"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ FEATURES ═══════════════════ -->
+<section id="features">
+  <div class="wrap">
+    <div class="feat-hd fu">
+      <div class="label">核心差异化</div>
+      <h2 class="sec-title">不只是星座，<span class="grad">而是真实星象</span></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="feat-grid">
+      <div class="gc feat-card fu">
+        <div class="fi-icon">🔭</div>
+        <div class="ft">Swiss Ephemeris 真实星历</div>
+        <div class="fd">采用天文学界权威的 Swiss Ephemeris 数据库（与 NASA 同源），精确计算每人出生时刻的真实行星位置，而非简化的太阳星座查表。</div>
+        <span class="f-tag">科学依据</span>
+      </div>
+      <div class="gc feat-card fu">
+        <div class="fi-icon">🤖</div>
+        <div class="ft">Claude AI 个性化文案</div>
+        <div class="fd">基于你的专属星盘数据，由 Claude Sonnet 实时生成解读文案。SSE 流式输出，逐字呈现，每次解读都是专为你写就——不是模板。</div>
+        <span class="f-tag">Claude claude-sonnet-4-6</span>
+      </div>
+      <div class="gc feat-card fu">
+        <div class="fi-icon">🌿</div>
+        <div class="ft">疗愈三合一空间</div>
+        <div class="fd">冥想引导 × 能量牌阵 × 情绪日记，三种疗愈入口整合在同一平台。星象不只是预测，更是自我认知和情绪疗愈的工具。</div>
+        <span class="f-tag">独家整合</span>
+      </div>
+      <div class="gc feat-card fu">
+        <div class="fi-icon">💬</div>
+        <div class="ft">沉浸式对话体验</div>
+        <div class="fd">流式文字逐字渲染，「星象正在解读」的仪式感。AI 主动追问引导补充信息，越用越精准，越用越懂你。</div>
+        <span class="f-tag">SSE 流式输出</span>
+      </div>
+      <div class="gc feat-card fu">
+        <div class="fi-icon">📊</div>
+        <div class="ft">星盘档案 & 历史回溯</div>
+        <div class="fd">注册后可保存多人星盘（本人、朋友、家人），对话历史永久留存，随时回溯任意一天的星象解读与情绪记录。</div>
+        <span class="f-tag">数据持久化</span>
+      </div>
+      <div class="gc feat-card fu">
+        <div class="fi-icon">✨</div>
+        <div class="ft">渐进式零门槛体验</div>
+        <div class="fd">首次无需注册即可体验完整功能，5 轮对话后自然引导注册留存。降低用户门槛，提升转化漏斗每一层的通过率。</div>
+        <span class="f-tag">产品增长策略</span>
+      </div>
+    </div>
+    <div class="orbit">
+      <div class="or" style="width:58px;height:58px"></div>
+      <div class="or" style="width:96px;height:96px"></div>
+      <div class="or" style="width:134px;height:134px"></div>
+      <div class="or" style="width:172px;height:172px"></div>
+      <div class="oc"></div>
+      <div class="op" style="background:#f5d060;animation:op1 7s linear infinite"></div>
+      <div class="op" style="background:#d4a8ff;animation:op2 11s linear infinite"></div>
+      <div class="op" style="background:#80c0ff;animation:op3 18s linear infinite"></div>
+      <div class="op" style="background:#ffb0c0;animation:op4 28s linear infinite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ CTA ═══════════════════ -->
+<section id="cta">
+  <div class="wrap">
+    <div class="gc cta-box">
+      <div class="label" style="text-align:center">开始合作</div>
+      <h2 class="cta-title grad">一起把星象带给更多人</h2>
+      <div class="divider"></div>
+      <p class="cta-p">产品已完成核心架构设计与技术验证，具备完整的 MVP 开发路线图。诚邀合作伙伴共同推进产品上线，探讨商业化路径与市场推广合作。</p>
+      <button class="btn-p" style="font-size:.95rem">预约演示 / 洽谈合作</button>
+      <div class="contacts">
+        <div class="co">📧 your@email.com</div>
+        <div class="co">💬 微信：your_wechat</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ══ CANVAS STARS ══
+const cvs = document.getElementById('c');
+const cx = cvs.getContext('2d');
+let stars = [], mx = 0, my = 0;
+
+function initCvs() {
+  cvs.width = innerWidth; cvs.height = innerHeight;
+  stars = [];
+  const n = Math.floor(cvs.width * cvs.height / 3800);
+  for (let i = 0; i < n; i++) stars.push({
+    x: Math.random() * cvs.width, y: Math.random() * cvs.height,
+    r: Math.random() * 1.4 + 0.3, op: Math.random() * .65 + .25,
+    spd: Math.random() * .025 + .008, ph: Math.random() * Math.PI * 2,
+    dp: Math.random() * 2.5 + 1
+  });
+}
+
+function drawCvs() {
+  cx.clearRect(0, 0, cvs.width, cvs.height);
+  const t = Date.now() * .001;
+  const ox = (mx / cvs.width - .5) * 2, oy = (my / cvs.height - .5) * 2;
+  stars.forEach(s => {
+    const tw = Math.sin(t * s.spd * 9 + s.ph) * .28 + .72;
+    const px = s.x + ox * s.dp * 2.5, py = s.y + oy * s.dp * 2.5;
+    cx.beginPath(); cx.arc(px, py, s.r, 0, Math.PI * 2);
+    cx.fillStyle = `rgba(212,168,255,${s.op * tw})`; cx.fill();
+    if (s.r > 1.2) {
+      cx.strokeStyle = `rgba(245,208,96,${s.op * tw * .35})`; cx.lineWidth = .5;
+      cx.beginPath();
+      cx.moveTo(px - s.r * 2.5, py); cx.lineTo(px + s.r * 2.5, py);
+      cx.moveTo(px, py - s.r * 2.5); cx.lineTo(px, py + s.r * 2.5);
+      cx.stroke();
+    }
+  });
+  requestAnimationFrame(drawCvs);
+}
+
+window.addEventListener('resize', initCvs);
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+initCvs(); drawCvs();
+
+// ══ NAV ══
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('on', scrollY > 60);
+});
+
+// ══ SCROLL FADE ══
+const obs = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: .12 });
+document.querySelectorAll('.fu').forEach(el => obs.observe(el));
+
+// ══ SMOOTH SCROLL ══
+function scrollTo(id) {
+  document.querySelector(id).scrollIntoView({ behavior: 'smooth' });
+}
+
+// ══ ZODIAC ══
+const sunRanges = [
+  {n:'摩羯座',s:'♑',m:1,d:1,em:1,ed:19},{n:'水瓶座',s:'♒',m:1,d:20,em:2,ed:18},
+  {n:'双鱼座',s:'♓',m:2,d:19,em:3,ed:20},{n:'白羊座',s:'♈',m:3,d:21,em:4,ed:19},
+  {n:'金牛座',s:'♉',m:4,d:20,em:5,ed:20},{n:'双子座',s:'♊',m:5,d:21,em:6,ed:20},
+  {n:'巨蟹座',s:'♋',m:6,d:21,em:7,ed:22},{n:'狮子座',s:'♌',m:7,d:23,em:8,ed:22},
+  {n:'处女座',s:'♍',m:8,d:23,em:9,ed:22},{n:'天秤座',s:'♎',m:9,d:23,em:10,ed:22},
+  {n:'天蝎座',s:'♏',m:10,d:23,em:11,ed:21},{n:'射手座',s:'♐',m:11,d:22,em:12,ed:21},
+  {n:'摩羯座',s:'♑',m:12,d:22,em:12,ed:31}
+];
+const allSigns = [
+  {n:'白羊座',s:'♈'},{n:'金牛座',s:'♉'},{n:'双子座',s:'♊'},{n:'巨蟹座',s:'♋'},
+  {n:'狮子座',s:'♌'},{n:'处女座',s:'♍'},{n:'天秤座',s:'♎'},{n:'天蝎座',s:'♏'},
+  {n:'射手座',s:'♐'},{n:'摩羯座',s:'♑'},{n:'水瓶座',s:'♒'},{n:'双鱼座',s:'♓'}
+];
+
+function getSun(v) {
+  if (!v) return sunRanges[7];
+  const d = new Date(v), m = d.getMonth()+1, day = d.getDate();
+  return sunRanges.find(r => (m===r.m&&day>=r.d)||(m===r.em&&day<=r.ed)) || sunRanges[9];
+}
+function getMoon(v) {
+  if (!v) return allSigns[7];
+  return allSigns[Math.abs(Math.floor(new Date(v).getTime()/(1000*60*60*24*2.46)))%12];
+}
+function getRise(v) {
+  if (!v) return allSigns[9];
+  return allSigns[Math.floor(parseInt(v.split(':')[0])/2)%12];
+}
+
+// ══ AI RESPONSES ══
+const resp = {
+  fortune:`水星正在你的第三宫逆行，这是一个向内审视沟通模式的时刻。
+
+过去两周你可能感到表达困难，或是信息传递出现误差——这并非偶然。月亮今日驻守天蝎，与你的太阳形成 60 度六分相，情感的洞察力正处于峰值。这是一个适合倾听而非说话的日子。
+
+你的太阳渴望被看见，但今日，被自己看见比被他人看见更重要。
+
+✦ 今日建议：睡前写下三件你想说却没说出口的事。不必发送，只是写出来。`,
+
+  love:`金星正在摩羯座的第五宫运行，带来稳定而务实的感情能量。这并不意味着浪漫消退，而是关系从感性向深度信任转化的信号。
+
+你的月亮使你在感情中有着超乎常人的感知力——你能感受到对方未说出口的情绪，但这份敏感有时也会演变成过度解读。木星对你感情宫的三分相暗示这段关系有真实的成长空间。
+
+这不是一个冲动的时机，而是一个种下根系的时机。
+
+✦ 今日建议：本周约对方做一件具体的事，而非在心里演练一千遍。`,
+
+  career:`土星正在你的第十宫（事业宫）直行，这是一段需要耐心的时期，但方向是清晰的。
+
+眼前可能有令你焦虑的停滞感，但土星的考验不是阻碍，而是在测试你的根基是否稳固。你的上升赋予了天然的耐力和结构感，现在正是这两种品质最能发挥作用的时候。
+
+水星逆行期间，避免签订重要合同或做重大职业决定——等待水星直行（约两周后）再行动。
+
+✦ 今日建议：这周聚焦完成一件被你拖延已久的事。完成本身就是对土星的回答。`,
+
+  heal:`月亮今日在天蝎座，这是一个关于释放与转化的月相。
+
+你可能感到情绪比平时深重，某些旧有模式的影子悄悄浮现。这是正常的——天蝎月亮邀请你进入内心最深处，不是为了受苦，而是为了清理。就像潮水退去，才能看见沙滩下真正的样子。
+
+你不需要立刻解决所有事情。今日的任务，只是允许自己感受。
+
+✦ 今日建议：闭上眼睛，把一只手放在心口，问自己：我现在真正需要什么？听第一个浮现的答案。`
+};
+
+let curMod = 'fortune', isTyping = false, resultShown = false;
+
+function switchTab(btn, mod) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  curMod = mod;
+  if (resultShown) streamText(resp[mod]);
+}
+
+// ══ ORACLE FLOW ══
+function startOracle() {
+  if (isTyping) return;
+  const btn = document.getElementById('goBtn');
+  btn.classList.add('ld'); btn.disabled = true;
+
+  const sun = getSun(document.getElementById('bDate').value);
+  const moon = getMoon(document.getElementById('bDate').value);
+  const rise = getRise(document.getElementById('bTime').value);
+
+  document.getElementById('miniChart').style.display = 'block';
+  setTimeout(() => {
+    ['pd1','pd2','pd3','pd4','asp1','asp2'].forEach(id => {
+      document.getElementById(id).style.opacity = '1';
+    });
+  }, 300);
+
+  setTimeout(() => {
+    btn.classList.remove('ld'); btn.disabled = false;
+    btn.textContent = '✦ 重新解读';
+
+    document.getElementById('ph').style.display = 'none';
+    const r = document.getElementById('res');
+    r.style.display = 'block';
+
+    document.getElementById('sunSym').textContent = sun.s;
+    document.getElementById('sunName').textContent = sun.n;
+    document.getElementById('moonSym').textContent = moon.s;
+    document.getElementById('moonName').textContent = moon.n;
+    document.getElementById('riseSym').textContent = rise.s;
+    document.getElementById('riseName').textContent = rise.n;
+
+    document.querySelectorAll('.sign-chip').forEach((el, i) => {
+      setTimeout(() => el.classList.add('in'), i * 150);
+    });
+
+    resultShown = true;
+    setTimeout(() => streamText(resp[curMod]), 700);
+  }, 1900);
+}
+
+function streamText(text) {
+  if (isTyping) return;
+  isTyping = true;
+  const el = document.getElementById('aiTxt');
+  el.innerHTML = '';
+  let i = 0;
+  const cur = document.createElement('span');
+  cur.className = 'cursor'; el.appendChild(cur);
+
+  function type() {
+    if (i < text.length) {
+      const ch = text[i++];
+      cur.insertAdjacentText('beforebegin', ch);
+      const delay = ch === '\n' ? 120 : ch === '。'||ch === '，'||ch === '——' ? 70 : 28 + Math.random()*18;
+      setTimeout(type, delay);
+    } else { cur.remove(); isTyping = false; }
+  }
+  type();
+}
+
+// ══ HEALING ══
+function pickHeal(card, type) {
+  document.querySelectorAll('.hc').forEach(c => c.classList.remove('on'));
+  card.classList.add('on');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.getElementById('panel-'+type).classList.add('on');
+}
+
+// ══ BREATH ══
+let breathTimer = null, breathPhase = 0, breathRunning = false;
+const bPhases = ['吸气…','屏息…','呼气…','停留…'];
+const bDurs = [4000,2000,6000,2000];
+const bCls = ['inh','','exh',''];
+const bHints = ['吸气 4 秒','屏息 2 秒','呼气 6 秒','停留 2 秒'];
+
+function startBreath() {
+  const bc = document.getElementById('bc');
+  const bt = document.getElementById('bt');
+  if (breathRunning) {
+    clearTimeout(breathTimer); breathRunning = false;
+    bc.className = 'bc'; bc.textContent = '点击开始';
+    bt.textContent = '4 · 2 · 6 呼吸法'; return;
+  }
+  breathRunning = true;
+  function next() {
+    bc.className = 'bc' + (bCls[breathPhase] ? ' '+bCls[breathPhase] : '');
+    bc.textContent = bPhases[breathPhase];
+    bt.textContent = bHints[breathPhase];
+    const dur = bDurs[breathPhase];
+    breathPhase = (breathPhase + 1) % 4;
+    breathTimer = setTimeout(next, dur);
+  }
+  next();
+}
+
+// ══ JOURNAL ══
+const jResp = `从星象来看，你所感受到的并非偶然。水星逆行正在激活你的思维宫，那些反复出现的念头、未完成的对话，都在寻求一个出口。
+
+天蝎月亮让情绪更趋向深处——你感到的沉重，可能不只属于今天，而是一个更长周期里积累的能量在此刻集中浮现。
+
+这不需要被解决，只需要被看见。
+
+✦ 星象建议：今晚让自己休息得比平时早一小时。`;
+
+function doJournal() {
+  const v = document.getElementById('jtx').value.trim();
+  if (!v) { document.getElementById('jtx').placeholder = '请先写下你的感受…'; return; }
+  const jr = document.getElementById('jr');
+  jr.classList.add('vis');
+  const el = document.getElementById('jrTxt');
+  el.innerHTML = '';
+  let i = 0;
+  const cur = document.createElement('span');
+  cur.className = 'cursor'; el.appendChild(cur);
+  function type() {
+    if (i < jResp.length) {
+      const ch = jResp[i++];
+      cur.insertAdjacentText('beforebegin', ch);
+      setTimeout(type, ch==='\n'?100:32);
+    } else cur.remove();
+  }
+  type();
+}
+</script>
+</body>
+</html>
